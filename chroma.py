@@ -19,3 +19,12 @@ def storing_chromadb(k,normal_array,chunks,chunk_locations,label):
                 }
             ]
         )
+
+# import jason
+# metadatas=[
+#     {
+#     "labels_json": json.dumps(label),
+#     "start_byte": int(chunk_locations[i][0]),
+#     "end_byte": int(chunk_locations[i][1]),
+#     }
+# ]
