@@ -40,7 +40,7 @@ def torch_to_normal_ndarray(code_embedding):
 def final_embedding_array(codes):
     '''
     codes: list of string of code
-    return normalized array of dimension (batch_size, embedding_dim(fixed))
+    return normalized array of dimension (batch_size, embedding_dim(fixed=768))
     '''
     token_ids = code_to_token(codes) # 5 512
     _, code_embedding = token_to_embedding(token_ids)
