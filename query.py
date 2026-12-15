@@ -2,13 +2,20 @@ import chromadb
 
 def querring(normal_arrays):
     client = chromadb.PersistentClient(path="./chroma_db")
-    collection = client.get_collection(name="code_embeddings")
+    # collection = client.get_collection(name="code_embeddings")
+    collection = client.get_or_create_collection(
+    name="code_embeddings",
+    metadata={"hnsw:space": "cosine"}
+)
+
+    if collection.count() == 0:
+        raise ValueError("The vector database is empty.")
 
     results = collection.query(
         query_embeddings=normal_arrays,
-        n_results=5
+        n_results = min(5, collection.count())
     )
-
+    
     cleaned = []
 
     # each query result
