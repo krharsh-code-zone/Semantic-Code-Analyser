@@ -90,10 +90,12 @@ def header_c(child,current_code):
     # print(node)
     if node == "function_definition" or node == "function_declarator":
         # print(child.start_byte,cnk(child,"{"))
-        return current_code[child.start_byte : cnk(child,"{")]
+        source_bytes = current_code.encode("utf-8")
+        return source_bytes[child.start_byte : cnk(child,"{")].decode("utf-8")
 
     elif node == "if_statement" or node == "switch_statement":
-        return current_code[child.start_byte : cnk(child, "parenthesized_expression")]
+        source_bytes = current_code.encode("utf-8")
+        return source_bytes[child.start_byte : cnk(child, "parenthesized_expression")].decode("utf-8")
     elif node == "else_clause":
         is_else_if = False
         for sub_child in child.children:
@@ -103,17 +105,19 @@ def header_c(child,current_code):
         # Check if it's an 'else if'
         if is_else_if:
             cond_end = cnk(child, "parenthesized_expression")
-            return "else " + current_code[child.children[1].start_byte : cond_end]
+            source_bytes = current_code.encode("utf-8")
+            return "else " + source_bytes[child.children[1].start_byte : cond_end].decode("utf-8")
         return "else"
 
     elif node == "for_statement" or node == "while_statement":
-        result = current_code[child.start_byte : cnk(child,"update_expression")]
+        source_bytes = current_code.encode("utf-8")
+        result = source_bytes[child.start_byte : cnk(child,"update_expression")].decode("utf-8")
         if result is None:
-            result = current_code[child.start_byte : cnk(child,"binary_expression")]
+            result = source_bytes[child.start_byte : cnk(child,"binary_expression")].decode("utf-8")
         else:
-            result = current_code[child.start_byte : cnk(child,"assignment_expression")]
+            result = source_bytes[child.start_byte : cnk(child,"assignment_expression")].decode("utf-8")
         if len(result) > 150:
-            result = current_code[child.start_byte : cnk(child,"{")]
+            result = source_bytes[child.start_byte : cnk(child,"{")].decode("utf-8")
         return result
     elif node == "do_statement":
         return "do"
@@ -147,6 +151,8 @@ def chunking(root,lvl,limit,depth,current_code):
 
             chunking(child,lvl,limit,depth,current_code)
     # depth['header'] = header
+def learning_AST_header():
+    return header
 
 def dict_preprocessing(thisdict,limit,header_len):
     for depth ,inner_dict in thisdict.items():
@@ -217,10 +223,14 @@ def code_chunking(thisdict,header,header_len,limit,current_code, current_labels)
     chunk_locations = []
     for depth,inner_dict in thisdict.items():
         for i in range(0,len(inner_dict['eb'])):
+
             if (inner_dict['eb'][i] - inner_dict['sb'][i]) <= (limit - header_len):
+
                 i_header = [x.rstrip("\n {") for x in header if x is not None]
                 f_header = ' > '.join(i_header)
-                chunk = f'// Context: {f_header}' + f'// vuln: {active_label}' + '// code: ' + current_code[inner_dict['sb'][i]:inner_dict['eb'][i]]
+
+                source_bytes = current_code.encode("utf-8")
+                chunk = f'// Context: {f_header}' + f'// vuln: {active_label}' + '// code: ' + source_bytes[inner_dict['sb'][i]:inner_dict['eb'][i]].decode("utf-8")
                 chunk_locations.append((inner_dict['sb'][i], inner_dict['eb'][i]))
                 chunks.append(chunk)
 
@@ -244,13 +254,13 @@ DatasetDict({
 })
 '''
 train_c = ds["train"].filter(lambda x : x["language"] == "C")
-validation_c = ds["validation"].filter(lambda x : x["language"] == "C")
-test_c = ds["test"].filter(lambda x : x["language"] == "C")
+# validation_c = ds["validation"].filter(lambda x : x["language"] == "C")
+# test_c = ds["test"].filter(lambda x : x["language"] == "C")
 
 def last():
     for i in range(0,1000):
         #parse tree bloack
-        tree_c = get_parsed_tree(train_c['code'][i],test_c['language'][i])
+        tree_c = get_parsed_tree(train_c['code'][i],train_c['language'][i])
         root = tree_c.root_node
 
         #chunking block
@@ -269,6 +279,7 @@ def last():
         chunks, chunk_locations, active_label = code_chunking(thisdict, header, header_len, token_limit, train_c['code'][i], train_c['labels'][i])
         # print(chunks)
         # print(chunk_locations,i)
+        # print(active_label)
         
 
         #embedding
